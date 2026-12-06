@@ -66,16 +66,19 @@ describe("#17028 SiliconFlow pay-as-you-go model protection", () => {
     // W07 adds eight identities for four existing providers: 652 → 660. Pools stay at 29.
     // W08 adds nine uncapped and signup identities: 660 → 669.
     // W08z adds three Z.AI Flash identities: 669 → 672. Recurring pools stay at 29.
-    // W09 adds six identities and three numeric pools: 672 → 678 and 29 → 32.
+    // W09 adds six identities and three numeric pools: 672 → 678 and 29 → 32. The four Gemini 4
+    // Hydrogen tiers of the Antigravity Free & Plus plans add four more identities: 678 → 682.
     // Pin identities as well as the total so unrelated replacement is visible.
     const identities = FREE_MODEL_BUDGETS.map((row) => `${row.provider}/${row.modelId}`).sort();
-    assert.equal(new Set(identities).size, 678);
+    assert.equal(new Set(identities).size, 682);
     assert.equal(
       createHash("sha256").update(identities.join("\n")).digest("hex"),
-      "d2f22f5cea5e3edd7dfd2e1fe96894c5dd0202af08c43570d23d1b08db25f298"
+      "6e4733d69a4c87eca6e712dbca1a7dbc71545780add05dac6e832dd8ddaa7c39"
     );
-    assert.equal(totals.modelCount, 678);
-    assert.equal(totals.poolCount, 32);
+    assert.equal(totals.modelCount, 682);
+    // Ungated recurring pools: 32 → 31. The agy rows are rate-limited without a token cap
+    // now, so the agy pool no longer counts as a steady monthly pool.
+    assert.equal(totals.poolCount, 31);
     assert.equal(totals.uncappedProviders.includes("siliconflow"), false);
   });
 
