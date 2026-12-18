@@ -15,7 +15,13 @@ function fixture(t, scope) {
   const config =
     scope === "open-sse" ? "open-sse/tsconfig.json" : `tsconfig.typecheck-${scope}.json`;
   const baseline = path.join(root, `config/quality/${scope}-typecheck-baseline.json`);
-  for (const dir of ["bin", "open-sse", "config/quality", "node_modules/typescript/bin"]) {
+  for (const dir of [
+    "bin",
+    "open-sse",
+    "config/quality",
+    "node_modules/typescript",
+    "node_modules/typescript-7/bin",
+  ]) {
     mkdirSync(path.join(root, dir), { recursive: true });
   }
   writeFileSync(path.join(root, config), "{}\n");
@@ -44,12 +50,12 @@ else process.exit(Number(process.env.QG_TSC_EXIT || "0"));
 `;
   // The compiler boundary is controlled, but the real gate CLI and baseline IO run.
   writeFileSync(path.join(root, "bin/npx"), compiler, { mode: 0o755 });
-  writeFileSync(path.join(root, "node_modules/typescript/bin/tsc"), compiler);
+  writeFileSync(path.join(root, "node_modules/typescript-7/bin/tsc"), compiler);
   return {
     root,
     config: path.join(root, config),
     baseline,
-    compiler: path.join(root, "node_modules/typescript/bin/tsc"),
+    compiler: path.join(root, "node_modules/typescript-7/bin/tsc"),
     run(env, args = []) {
       return spawnSync(
         process.execPath,
@@ -98,7 +104,7 @@ test("the installed TypeScript compiler still reports real source regressions", 
   );
   writeFileSync(
     project.compiler,
-    `require(${JSON.stringify(path.join(ROOT, "node_modules/typescript/bin/tsc"))});\n`
+    `require(${JSON.stringify(path.join(ROOT, "node_modules/typescript-7/bin/tsc"))});\n`
   );
   const source = path.join(project.root, "src/example.ts");
   writeFileSync(source, "const value = {};\nvalue.missing;\n");

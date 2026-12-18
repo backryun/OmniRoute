@@ -30,7 +30,12 @@ test("typecheck gates execute the local compiler without shims, including specia
     const root = fs.mkdtempSync(path.join(tmpdir(), "qg tsc & spawn-"));
     try {
       const scope = path.basename(rel).slice("check-".length, -"-typecheck.mjs".length);
-      for (const directory of ["node_modules/typescript/bin", "config/quality", "open-sse"]) {
+      for (const directory of [
+        "node_modules/typescript",
+        "node_modules/typescript-7/bin",
+        "config/quality",
+        "open-sse",
+      ]) {
         fs.mkdirSync(path.join(root, directory), { recursive: true });
       }
       // The gate parses the tsconfig through the compiler's own reader, so the
@@ -56,7 +61,7 @@ test("typecheck gates execute the local compiler without shims, including specia
         JSON.stringify({ "src/example.ts": { TS2339: 1 } })
       );
       fs.writeFileSync(
-        path.join(root, "node_modules/typescript/bin/tsc"),
+        path.join(root, "node_modules/typescript-7/bin/tsc"),
         'if (process.argv.includes("--listFilesOnly")) {' +
           ' process.stdout.write("src/example.ts\\n"); process.exit(0);' +
           "}" +
