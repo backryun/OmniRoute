@@ -64,9 +64,6 @@ if (process.argv.includes("--force")) {
   );
   process.exit(2);
 }
-// The whole-app program needs several GB of heap; the default is not enough and
-// tsc dies with an opaque "Ineffective mark-compacts" OOM instead of diagnostics.
-const MAX_HEAP_MB = 8192;
 
 function totalErrors(counts) {
   return Object.values(counts).reduce(
@@ -125,7 +122,6 @@ function main() {
   let stdout;
   try {
     stdout = runScopedTypecheck(ROOT, TSCONFIG, {
-      maxOldSpaceSizeMb: MAX_HEAP_MB,
       incremental: false,
     });
   } catch (err) {
@@ -143,7 +139,7 @@ function main() {
   const baseline = readJson(BASELINE_PATH, {});
   const { regressions, improvements } = diffAgainstBaseline(live, baseline);
 
-  const files = programFiles(ROOT, TSCONFIG, MAX_HEAP_MB);
+  const files = programFiles(ROOT, TSCONFIG);
   if (files.length === 0) {
     // An empty program reports zero diagnostics, which would read as "all clear".
     process.stderr.write(

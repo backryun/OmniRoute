@@ -6,28 +6,19 @@ const FILE_DIAGNOSTIC = /^.+?\(\d+,\d+\): error TS\d+:/;
 /**
  * Return complete, baseline-compatible diagnostics; never accept a partial run.
  *
- * `maxOldSpaceSizeMb` raises the compiler's heap for programs large enough to
- * exhaust the default (the whole-app build program needs several GB).
- *
  * `incremental: false` forces a full compile. A gate must not accept a verdict
  * computed from a stale `.tsbuildinfo`: a reuse of someone else's build info can
  * report a clean tree for code that no longer is one.
  */
-export function runScopedTypecheck(
-  root,
-  config,
-  { maxOldSpaceSizeMb, incremental = true, listOnly = false } = {}
-) {
-  // Invoke only this checkout's compiler. npx may download or select an ancestor's
-  // dependency, which cannot establish the candidate's toolchain identity.
-  const nodeArgs = [];
-  if (maxOldSpaceSizeMb) nodeArgs.push(`--max-old-space-size=${maxOldSpaceSizeMb}`);
-  nodeArgs.push(
-    resolve(root, "node_modules/typescript/bin/tsc"),
+export function runScopedTypecheck(root, config, { incremental = true, listOnly = false } = {}) {
+  // Both installed packages expose tsc. Pin the checkout's native CLI for
+  // diagnostics and file discovery, leaving config parsing to the 6.x API.
+  const nodeArgs = [
+    resolve(root, "node_modules/typescript-7/bin/tsc"),
     "--pretty",
     "false",
-    "--noEmit"
-  );
+    "--noEmit",
+  ];
   if (!incremental) nodeArgs.push("--incremental", "false");
   if (listOnly) nodeArgs.push("--listFilesOnly");
   nodeArgs.push("-p", config);

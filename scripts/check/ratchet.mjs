@@ -136,9 +136,8 @@ export function updateRefusal(regressions, { force } = {}) {
 }
 
 /** The exact set of files the compiler resolved, relative to `root`, slash-separated. */
-export function programFiles(root, config, maxOldSpaceSizeMb) {
+export function programFiles(root, config) {
   const out = runScopedTypecheck(root, config, {
-    maxOldSpaceSizeMb,
     incremental: false,
     listOnly: true,
   });
@@ -173,7 +172,9 @@ function readTsConfig(root, file) {
  */
 export function programFingerprint(root, configPath, fileCount) {
   const build = readTsConfig(root, configPath);
-  const base = build.extends ? readTsConfig(root, path.resolve(path.dirname(configPath), build.extends)) : {};
+  const base = build.extends
+    ? readTsConfig(root, path.resolve(path.dirname(configPath), build.extends))
+    : {};
   return {
     files: fileCount,
     include: build.include || [],
