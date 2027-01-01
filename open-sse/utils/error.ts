@@ -1,6 +1,7 @@
 import { CORS_HEADERS } from "./cors.ts";
 import { unwrapClinepassEnvelope } from "./clinepassEnvelope.ts";
 import { extractJsonErrorFields } from "./tencentEnvelope.ts";
+import { contentPolicyCodeForStatus } from "./contentPolicyError.ts";
 import { readDigitalOceanError } from "./digitaloceanError.ts";
 import { readDigitalOceanResetAt } from "../services/rateLimitManager/headers.ts";
 import {
@@ -692,6 +693,7 @@ export async function parseUpstreamError(
     responseBody = { _rawText: message };
   }
 
+  errorCode = contentPolicyCodeForStatus(provider, response.status) ?? errorCode;
   // Structured refusals belong to the request, independent of account health.
   const requestFailure =
     classifyProviderSafetyError({

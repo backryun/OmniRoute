@@ -121,6 +121,19 @@ const RETIRED_BY_PROVIDER: Record<string, Record<string, string>> = {
   },
   // Upstage names these replacements in its model history (both retired on 2026-10-30).
   upstage: { "solar-pro3": "solar-pro-4", "solar-mini": "solar-mini-4-5" },
+  // https://developer.ant-ling.com/en/docs/models/deprecation/ names every one of these
+  // replacements. Only Ling-3.0-flash-VL read video, so it goes to a model that does too.
+  "ant-ling": {
+    "Ling-1T": "Ling-3.3-flash",
+    "Ling-2.5-1T": "Ling-3.3-flash",
+    "Ling-2.6-1T": "Ling-3.3-flash",
+    "Ling-2.6-flash": "Ling-3.3-flash",
+    "Ling-3.0-flash": "Ling-3.3-flash",
+    "Ling-3.0-flash-VL": "Ling-3.2-flash",
+    "Ring-1T": "Ling-3.3-flash",
+    "Ring-2.5-1T": "Ling-3.3-flash",
+    "Ring-2.6-1T": "Ling-3.3-flash",
+  },
 };
 
 function retiredModelSuccessor(modelId: string, provider?: string | null): string | null {
