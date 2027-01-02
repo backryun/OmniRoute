@@ -10,7 +10,7 @@ import {
 const MODEL_LIST_API = "zeldaEasy.bmp.bmpTokenPlanServcie.modelIdList";
 
 export function isTokenPlanCatalogProvider(provider: string): boolean {
-  return provider === "bailian-coding-plan";
+  return provider === "qwen-cloud-token-plan";
 }
 
 type TokenPlanCatalogScope = "connection" | "product";
@@ -24,11 +24,8 @@ export function buildTokenPlanCatalogRequest(
   if (resolveAlibabaProviderRegion(provider, providerSpecificData) === "global-sg") {
     if (!apiKey)
       throw Object.assign(new Error("Token Plan key required"), { code: "NO_CREDENTIAL" });
-    // Both Singapore products list models on the OpenAI-compatible host,
-    // including connections that send inference to the Anthropic-compatible API.
-    const baseUrl = ALIBABA_PROVIDER_ENDPOINTS["qwen-cloud-token-plan"]["global-sg"];
     return {
-      url: `${baseUrl}/models`,
+      url: `${ALIBABA_PROVIDER_ENDPOINTS["qwen-cloud-token-plan"]["global-sg"]}/models`,
       init: {
         method: "GET",
         headers: { Accept: "application/json", Authorization: `Bearer ${apiKey}` },

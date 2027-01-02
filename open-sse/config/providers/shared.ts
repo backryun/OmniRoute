@@ -184,6 +184,11 @@ export interface RegistryEntry {
   oauth?: RegistryOAuth;
   models: RegistryModel[];
   /**
+   * Models that the provider still serves but that no list shows anymore. Their bare id still
+   * finds this provider, and a reasoning effort that they refuse is still replaced.
+   */
+  unlistedModels?: readonly Omit<RegistryModel, "name">[];
+  /**
    * Opt-in for unionRegistryDispatchModels: targetFormat-tagged models join
    * authoritative live catalogs (dispatch AND listing) when this provider's
    * discovery surface is known to under-report — z.ai's Anthropic-compat
@@ -370,6 +375,11 @@ export interface RegistryEntry {
    * via providerSpecificData.targetFormat; ver config/providers/alternateFormats.ts.
    */
   alternateFormats?: import("./alternateFormats.ts").AlternateFormat[];
+  /**
+   * The provider serves every model over each declared protocol, so a request is sent in the
+   * protocol of its client when the connection names none.
+   */
+  followsClientProtocol?: boolean;
 }
 
 /**

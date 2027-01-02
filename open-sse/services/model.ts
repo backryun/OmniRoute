@@ -67,7 +67,8 @@ const MODEL_TO_PROVIDERS = new Map<string, string[]>();
 const PREFIX_ONLY_MODEL_PROVIDERS = new Map<string, Set<string>>();
 for (const [aliasOrId, models] of Object.entries(PROVIDER_MODELS)) {
   const providerId = ALIAS_TO_PROVIDER_ID[aliasOrId] || aliasOrId;
-  for (const modelEntry of models || []) {
+  const unlisted = getRegistryEntry(providerId)?.unlistedModels ?? [];
+  for (const modelEntry of [...(models || []), ...unlisted]) {
     if (modelEntry?.requiresProviderPrefix) {
       for (const modelId of [modelEntry.id, ...(modelEntry.aliases || [])]) {
         if (!modelId) continue;

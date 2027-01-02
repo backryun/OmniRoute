@@ -43,7 +43,6 @@ import {
 import { ensureToolMessageNames } from "./kimiToolNames.ts";
 import { getSapResourceGroup } from "../config/sap.ts";
 import {
-  normalizeBailianMessagesUrl,
   normalizeDataRobotChatUrl,
   normalizeAzureAiChatUrl,
   normalizeWatsonxChatUrl,
@@ -295,14 +294,6 @@ export class DefaultExecutor extends BaseExecutor {
           );
         }
         return chatUrl;
-      }
-      case "bailian-coding-plan": {
-        const baseUrl = resolveAlibabaProviderBaseUrl(
-          this.provider,
-          credentials?.providerSpecificData,
-          this.config.baseUrl
-        );
-        return normalizeBailianMessagesUrl(baseUrl);
       }
       case "alibaba":
       case "alibaba-cn":
@@ -590,7 +581,6 @@ export class DefaultExecutor extends BaseExecutor {
       case "glm":
       case "glmt":
       case "kimi-coding":
-      case "bailian-coding-plan":
       case "kimi-coding-apikey":
       case "zai":
       case "glm-coding-apikey":
@@ -863,7 +853,7 @@ export class DefaultExecutor extends BaseExecutor {
     }
     if (this.provider === "muse-code") withDefaults = floorMuseOutputTokens(withDefaults);
 
-    withDefaults = applyDashScopeRequestShape(this.provider, model, withDefaults);
+    withDefaults = applyDashScopeRequestShape(this.provider, model, withDefaults, credentials);
 
     if (this.provider === "nvidia") normalizeNvidiaToolCallIds(withDefaults);
     if (this.provider === "openai") {
@@ -1133,6 +1123,8 @@ export class DefaultExecutor extends BaseExecutor {
     const modelEntry = entry?.models?.find((m) => m.id === outboundModel);
     if (!modelEntry?.supportsReasoning) return body;
     if (entry?.format === "claude" && isCacheWarmRequest(body)) return body;
+    // A Responses body carries its limit in max_output_tokens, so there is no max_tokens to repair.
+    if (body.input !== undefined && body.messages === undefined) return body;
 
     const extraBody = body.extra_body as Record<string, unknown> | undefined;
     const thinking = extraBody?.thinking as Record<string, unknown> | undefined;

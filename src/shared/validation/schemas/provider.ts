@@ -949,6 +949,8 @@ export const validateProviderApiKeySchema = z
     provider: z.string().trim().min(1, "Provider and API key required"),
     apiKey: z.string().trim().optional(),
     validationModelId: z.string().trim().optional(),
+    // API protocol of the connection, as in providerSpecificData.targetFormat.
+    targetFormat: z.string().trim().max(64).optional(),
     endpointMode: z.enum(BYTEPLUS_ENDPOINT_MODES).optional(),
     customUserAgent: z.string().trim().max(500).optional(),
     baseUrl: z.string().trim().url().optional(),
