@@ -56,23 +56,14 @@ interface QuotaRowLike {
   message?: string;
 }
 
-function usedPercent(row: QuotaRowLike): number | null {
-  if (typeof row.remainingPercentage === "number" && Number.isFinite(row.remainingPercentage)) {
-    return Math.min(100, Math.max(0, Math.round(100 - row.remainingPercentage)));
-  }
+function remainingPercent(row: QuotaRowLike): number | null {
   const total = Number(row.total || 0);
-  const used = Number(row.used || 0);
-  if (total > 0) return Math.min(100, Math.max(0, Math.round((used / total) * 100)));
-  return null;
-}
-
-function remainingOf(row: QuotaRowLike): number {
-  if (typeof row.remainingPercentage === "number" && Number.isFinite(row.remainingPercentage)) {
-    return row.remainingPercentage;
-  }
-  const total = Number(row.total || 0);
-  const used = Number(row.used || 0);
-  return total > 0 ? (1 - used / total) * 100 : 100;
+  const remaining = Number.isFinite(row.remainingPercentage)
+    ? row.remainingPercentage!
+    : total > 0
+      ? (1 - Number(row.used || 0) / total) * 100
+      : null;
+  return remaining === null ? null : Math.min(100, Math.max(0, remaining));
 }
 
 // How many non-window (per-model) rows become chips: more when they are the
@@ -154,13 +145,19 @@ export default function ConnectionQuotaPanel({
   // everything behind a bare "+N", and fold the rest.
   const worstOtherRows = [...otherRows]
     .filter((r) => !r.unlimited)
-    .sort((a, b) => remainingOf(a) - remainingOf(b))
+    .sort((a, b) => (remainingPercent(a) ?? 100) - (remainingPercent(b) ?? 100))
     .slice(0, windowRows.length === 0 ? MAX_MODEL_CHIPS_ALONE : MAX_MODEL_CHIPS_WITH_WINDOWS);
   const otherCount = Math.max(0, otherRows.length - worstOtherRows.length);
 
   const numberFmt = useMemo(() => new Intl.NumberFormat(locale), [locale]);
   const updatedAgo = formatAgo(cache?.fetchedAt, locale);
   const hasDetails = rows.length > 0 && !messageRow;
+
+  function percentLeft(remaining: number | null): string {
+    if (remaining === null) return "—";
+    // One decimal, so that a quota in use does not read as an untouched one.
+    return t("quotaPercentLeft", { percent: numberFmt.format(Math.round(remaining * 10) / 10) });
+  }
 
   function renderUsedText(row: QuotaRowLike): string {
     if (row.isCredits || row.isResetCredits) {
@@ -180,13 +177,11 @@ export default function ConnectionQuotaPanel({
       });
     }
     if (row.unlimited) return t("quotaUnlimited");
-    const pct = usedPercent(row);
-    if (row.isPercentageOnly || !(Number(row.total || 0) > 0)) {
-      return pct === null ? "—" : `${pct}%`;
-    }
+    const left = percentLeft(remainingPercent(row));
+    if (row.isPercentageOnly || !(Number(row.total || 0) > 0)) return left;
     return `${numberFmt.format(Number(row.used || 0))}/${numberFmt.format(
       Number(row.total || 0)
-    )} (${pct === null ? "—" : `${pct}%`})`;
+    )} (${left})`;
   }
 
   function chipTitle(row: QuotaRowLike): string {
@@ -231,13 +226,7 @@ export default function ConnectionQuotaPanel({
           </span>
         ) : (
           windowRows.map((row) => {
-            const pct = usedPercent(row);
-            const remaining =
-              typeof row.remainingPercentage === "number"
-                ? row.remainingPercentage
-                : pct === null
-                  ? null
-                  : 100 - pct;
+            const remaining = remainingPercent(row);
             const colors = remaining === null ? null : getBarColor(remaining);
             return (
               <span
@@ -255,7 +244,7 @@ export default function ConnectionQuotaPanel({
                   t("quotaWindowMonthly"),
                   t("quotaWindowSpark")
                 )}
-                {pct === null ? " —" : ` ${pct}%`}
+                {` ${percentLeft(remaining)}`}
               </span>
             );
           })
@@ -272,8 +261,8 @@ export default function ConnectionQuotaPanel({
           </span>
         ))}
         {worstOtherRows.map((row) => {
-          const pct = usedPercent(row);
-          const colors = getBarColor(remainingOf(row));
+          const remaining = remainingPercent(row);
+          const colors = getBarColor(remaining ?? 100);
           return (
             <span
               key={row.name}
@@ -282,7 +271,7 @@ export default function ConnectionQuotaPanel({
               style={{ color: colors.text, background: colors.bg }}
             >
               {modelChipLabel(row.displayName || row.name)}
-              {pct === null ? " —" : ` ${pct}%`}
+              {` ${percentLeft(remaining)}`}
             </span>
           );
         })}
@@ -317,13 +306,7 @@ export default function ConnectionQuotaPanel({
         <div className="mt-2 rounded-lg border border-border/50 bg-surface-secondary/30 p-2.5 grid gap-1.5">
           {rows.map((row) => {
             if (row.message) return null;
-            const pct = usedPercent(row);
-            const remaining =
-              typeof row.remainingPercentage === "number"
-                ? row.remainingPercentage
-                : pct === null
-                  ? null
-                  : 100 - pct;
+            const remaining = remainingPercent(row);
             const colors = remaining === null ? null : getBarColor(remaining);
             const countdown = formatCountdown(row.resetAt);
             const isCreditRow = row.isCredits || row.isResetCredits;
@@ -343,7 +326,7 @@ export default function ConnectionQuotaPanel({
                     semantics="meter"
                     animate={false}
                     aria-label={row.displayName || row.name}
-                    value={Math.min(100, Math.max(0, remaining))}
+                    value={remaining}
                     color={colors?.bar}
                     className="flex-1"
                   />
